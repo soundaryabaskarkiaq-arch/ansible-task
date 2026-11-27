@@ -1,0 +1,67 @@
+---
+- name: Install SonarQube using Docker
+  hosts: web
+  become: yes
+
+  tasks:
+
+    - name: Update apt packages
+      apt:
+        update_cache: yes
+
+    - name: Install Docker
+      apt:
+        name:
+          - docker.io
+          - docker-compose-v2
+        state: present
+
+    - name: Start Docker service
+      service:
+        name: docker
+        state: started
+        enabled: yes
+
+    - name: Configure Linux kernel settings for Elasticsearch
+      sysctl:
+        name: vm.max_map_count
+        value: '524288'
+        state: present
+        reload: yes
+
+    - name: Configure file descriptor limit
+      sysctl:
+        name: fs.file-max
+        value: '131072'
+        state: present
+        reload: yes
+
+    - name: Create SonarQube data volume
+      community.docker.docker_volume:
+        name: sonarqube_data
+
+    - name: Create SonarQube extensions volume
+      community.docker.docker_volume:
+        name: sonarqube_extensions
+
+    - name: Create SonarQube logs volume
+      community.docker.docker_volume:
+        name: sonarqube_logs
+
+    - name: Pull SonarQube image
+      community.docker.docker_image:
+        name: sonarqube:community
+        source: pull
+
+    - name: Run SonarQube container
+      community.docker.docker_container:
+        name: sonarqube
+        image: sonarqube:community
+        state: started
+        restart_policy: unless-stopped
+        published_ports:
+          - "9000:9000"
+        volumes:
+          - sonarqube_data:/opt/sonarqube/data
+          - sonarqube_extensions:/opt/sonarqube/extensions
+          - sonarqube_logs:/opt/sonarqube/logs

@@ -1,0 +1,59 @@
+---
+- name: Install SonarQube
+  hosts: web
+  become: yes
+
+  tasks:
+
+    - name: Update apt packages
+      apt:
+        update_cache: yes
+
+    - name: Install Docker
+      apt:
+        name: docker.io
+        state: present
+
+    - name: Start Docker service
+      service:
+        name: docker
+        state: started
+        enabled: yes
+
+    - name: Configure file descriptor limit
+      shell: |
+        sysctl -w vm.max_map_count=524288
+        sysctl -w fs.file-max=131072
+
+    - name: Create SonarQube data volume
+      docker_volume:
+        name: sonarqube_data
+        state: present
+
+    - name: Create SonarQube extensions volume
+      docker_volume:
+        name: sonarqube_extensions
+        state: present
+
+    - name: Create SonarQube logs volume
+      docker_volume:
+        name: sonarqube_logs
+        state: present
+
+    - name: Pull SonarQube image
+      docker_image:
+        name: sonarqube:lts-community
+        source: pull
+
+    - name: Run SonarQube container
+      docker_container:
+        name: sonarqube
+        image: sonarqube:lts-community
+        state: started
+        restart_policy: always
+        ports:
+          - "9000:9000"
+        volumes:
+          - sonarqube_data:/opt/sonarqube/data
+          - sonarqube_extensions:/opt/sonarqube/extensions
+          - sonarqube_logs:/opt/sonarqube/logs

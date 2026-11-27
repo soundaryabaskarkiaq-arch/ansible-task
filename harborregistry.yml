@@ -1,0 +1,42 @@
+---
+- name: Install Harbor Registry
+  hosts: web
+  become: yes
+
+  tasks:
+
+    - name: Update apt packages
+      apt:
+        update_cache: yes
+
+    - name: Install required packages
+      apt:
+        name:
+          - docker.io
+          - docker-compose
+          - wget
+          - curl
+        state: present
+
+    - name: Start Docker service
+      service:
+        name: docker
+        state: started
+        enabled: yes
+
+    - name: Create Harbor directory
+      file:
+        path: /opt/harbor
+        state: directory
+        mode: '0755'
+
+    - name: Download Harbor installer
+      get_url:
+        url: https://github.com/goharbor/harbor/releases/download/v2.13.0/harbor-offline-installer-v2.13.0.tgz
+        dest: /opt/harbor/harbor.tgz
+
+    - name: Extract Harbor installer
+      unarchive:
+        src: /opt/harbor/harbor.tgz
+        dest: /opt/harbor
+        remote_src: yes
